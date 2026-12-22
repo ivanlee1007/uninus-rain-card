@@ -244,7 +244,7 @@ function getLayoutMode(width, height, forcePortrait = false) {
   return "regular";
 }
 
-const VERSION = "1.0.4";
+const VERSION = "1.0.5";
 
 class UninusRainCard extends i$2 {
   static properties = {

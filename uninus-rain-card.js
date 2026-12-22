@@ -265,9 +265,12 @@ class UninusRainCard extends i$2 {
   }
 
   static getStubConfig(hass) {
-    const entity = Object.keys(hass?.states ?? {}).find(
-      (entityId) => /^(sensor|binary_sensor)\./.test(entityId) && /rain|雨/i.test(entityId),
-    );
+    const states = hass?.states ?? {};
+    const byId = (entityId) => /^(sensor|binary_sensor)\./.test(entityId) && /rain|雨/i.test(entityId);
+    const byClass = (entityId) =>
+      /^(sensor|binary_sensor)\./.test(entityId) &&
+      ["precipitation", "rain"].includes(states[entityId]?.attributes?.device_class);
+    const entity = Object.keys(states).find(byId) ?? Object.keys(states).find(byClass);
     return { entity: entity ?? "sensor.rain_state", name: DEFAULT_CONFIG.name };
   }
 
@@ -341,6 +344,13 @@ class UninusRainCard extends i$2 {
     if (!this._config) return A;
     const entity = this.hass?.states?.[this._config.entity];
     const visual = resolveVisualState(entity?.state, this._config);
+    // Entity absent from hass.states (stub fallback / unconfigured) is not the
+    // same as a real sensor reporting `unavailable`: say so, so the picker
+    // preview reads as "pick a sensor" instead of "sensor is broken".
+    if (entity === undefined) {
+      visual.stateText = "尚未設定感測器";
+      visual.statusText = "請選擇實體";
+    }
     const secondary = resolveSecondaryText(
       entity,
       this._config,
